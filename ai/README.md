@@ -1,51 +1,61 @@
 # AI agents & skills (tool-agnostic)
 
-Source of truth for shared agent config across machines and tools.
+Source of truth for shared AI config across machines and tools. Edit here, commit, and every tool picks it up.
 
 ```text
 ~/.dotfiles/ai/
-├── README.md          ← this file
-├── setup.sh           ← install / link into live tool paths
-├── skills/            ← Agent Skills (Cursor, Claude Code, …)
-│   └── mattermost/
-├── agents/            ← shared agent personas (tool-agnostic markdown)
-└── opencode/          ← OpenCode-specific config (already existed)
+├── README.md
+├── setup.sh           ← setup_ai_tools: link everything into live tool paths
+├── defaults/
+│   ├── ai_link.sh     ← persona + command linking, dead-link pruning
+│   └── ai_sync.sh     ← ai_sync, git post-merge hook
+├── skills/<name>/     ← Agent Skills (SKILL.md + refs)
+├── commands/<name>.md ← slash-command prompts
+├── instructions/
+│   └── master.md      ← the global persona, single source
+├── agents/            ← shared agent personas (OpenCode)
+├── opencode/          ← OpenCode config and instructions
+└── cursor/            ← cursor-chat-sync functions (cursor_clone, cursor_update)
 ```
 
-## Concepts
+## Where each source lands
 
-| Path | What lives here | Consumed by |
-|------|-----------------|-------------|
-| `skills/` | Portable Agent Skills (`SKILL.md` + refs) | Cursor (`~/.cursor/skills`), Claude Code (`~/.claude/skills`) if present |
-| `agents/` | Shared personas / role prompts | Symlinked or copied into tool-specific agent dirs |
-| `opencode/` | OpenCode `opencode.jsonc`, instructions, agents | `~/.config/opencode` |
+| Source | Cursor | Claude Code | Codex | OpenCode |
+|--------|--------|-------------|-------|----------|
+| `skills/<name>/` | `~/.cursor/skills/<name>` | `~/.claude/skills/<name>` | `~/.codex/skills/<name>` | not linked |
+| `commands/<name>.md` | `~/.cursor/commands/` | `~/.claude/commands/` | none (use a skill) | not linked |
+| `instructions/master.md` | none (rules live in Cursor settings) | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | not linked yet |
+| `agents/` | not linked | not linked | not linked | `~/.config/opencode/agent` |
+| `opencode/` | n/a | n/a | n/a | `~/.config/opencode` |
 
-Skills are **not** Cursor-only. They are markdown playbooks. Cursor just happens to load them from `~/.cursor/skills/<name>/SKILL.md`. Same files can feed Claude Code or be referenced by OpenCode instructions.
+Everything is a symlink (junction on Windows Git Bash), so a `git pull` updates content immediately. Relinking only matters when something is added or removed.
 
-## Per-machine install
+Only names that exist in this repo are managed. Files and skills that other tools put in the same directories are left alone, and a real file at a link target is moved to `<name>.bak.<timestamp>` first.
 
-After cloning/pulling `~/.dotfiles`:
+## Commands
 
 ```bash
-sre_tools -A
-# or:
-source ~/.dotfiles/ai/setup.sh && setup_ai_tools
+ai_sync            # git pull --ff-only in ~/.dotfiles, then relink
+setup_ai_tools     # relink only
+myhelp_ai          # cheat sheet
 ```
 
-That:
+`setup_ai_tools` also installs a git `post-merge` hook in `~/.dotfiles`, so a plain `git pull` relinks by itself. The hook does not fire for `git pull --rebase`; use `ai_sync` there. An existing post-merge hook that this repo did not create is never overwritten.
 
-1. Migrates any existing `~/.cursor/skills/*` into `~/.dotfiles/ai/skills/` (once)
-2. Symlinks/junctions each managed skill back into Cursor (and Claude Code if `~/.claude` exists)
-3. Optionally links OpenCode config from `ai/opencode` → `~/.config/opencode`
+## Adding things
 
-## Multi-PC workflow
+- **Skill:** `ai/skills/<name>/SKILL.md` with `name` and `description` frontmatter. Keep it tool-neutral; a skill that names Cursor-only tools will not make sense in Claude or Codex.
+- **Command:** `ai/commands/<name>.md`.
+- **Persona change:** edit `ai/instructions/master.md` once. Claude and Codex both read it.
 
-1. Edit skills in `~/.dotfiles/ai/skills/...` on any machine
-2. `git commit && git push` from `~/.dotfiles`
-3. On the other PC: `git pull` then `sre_tools -A` (or just pull if links already point at the repo)
+Do not edit skills under `~/.cursor/skills` after linking. Those entries are links into this repo.
 
-Do **not** edit skills only under `~/.cursor/skills` after linking — that directory should be a link into the repo.
+## Not synced yet
+
+- OpenCode still reads its own three files in `opencode/instructions/`, which restate parts of `master.md`.
+- Cursor user rules (`~/.cursor/rules/*.mdc`) are not in this repo.
+- MCP servers differ per tool and are configured by hand.
 
 ## Windows notes
 
-Directory junctions (`mklink /J`) are used when available so no admin/Developer Mode is required. On macOS/Linux, `ln -sfn` is used.
+Directory junctions (`mklink /J`) are used when available, so no admin rights or Developer Mode are needed. On macOS and Linux, `ln -sfn` is used. Windows Cursor reads the Windows profile, not the WSL home, so a WSL-only clone of this repo does not reach Cursor.exe.

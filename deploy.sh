@@ -13,6 +13,7 @@ __azure_functions_dir__="${__sre_tools_dir__}/azure/defaults"
 __docker_functions_dir__="${__sre_tools_dir__}/docker"
 __kubernetes_functions_dir__="${__sre_tools_dir__}/kubernetes"
 __python_functions_dir__="${__sre_tools_dir__}/python"
+__ai_cursor_dir__="${__dotfiles_dir__}/ai/cursor"
 
 # Initialize base directory variables
 # Cache OS detection (computed once, used multiple times)
@@ -154,6 +155,21 @@ function __source_git_functions() {
     unset -f __source_git_functions  # Clean up function after use
 }
 
+function __source_ai__() {
+    # Function definitions only (ai_sync, setup_ai_tools); linking runs on demand
+    [[ -f "${__dotfiles_dir__}/ai/setup.sh" ]] && source "${__dotfiles_dir__}/ai/setup.sh"
+
+    unset -f __source_ai__  # Clean up function after use
+}
+
+function __source_ai_cursor__() {
+    # Function definitions only (cursor_clone, cursor_update); no work happens at source time
+    [[ -f "${__ai_cursor_dir__}/setup.sh" ]] && source "${__ai_cursor_dir__}/setup.sh"
+
+    unset -f __source_ai_cursor__  # Clean up function after use
+    unset __ai_cursor_dir__
+}
+
 function __source_default_python__() {
     if command -v python &>/dev/null; then 
         [[ -f "${__python_functions_dir__}/help.sh" ]] && source "${__python_functions_dir__}/help.sh";
@@ -189,6 +205,8 @@ __source_bashrc_functions__
 __source_env_functions__
 __source_os_type_functions__
 __source_git_functions
+__source_ai__
+__source_ai_cursor__
 __source_cloud_setup__
 __source_docker_functions__
 __source_kubernetes_functions__
@@ -200,6 +218,8 @@ unset -f __source_bashrc_functions__
 unset -f __source_env_functions__
 unset -f __source_os_type_functions__
 unset -f __source_git_functions
+unset -f __source_ai__
+unset -f __source_ai_cursor__
 unset -f __source_cloud_setup__
 unset -f __source_docker_functions__
 unset -f __source_kubernetes_functions__

@@ -143,7 +143,7 @@ function __list_sre_tools__(){
         # Interactive mode if no arguments provided
         echo -e "${CYAN}Which Functionality do you want to setup?${NC}"
         echo -e "   ${__COMMAND_COLOR__}-a${NC}    | --all           ${CYAN}All${NC}"
-        echo -e "   ${__COMMAND_COLOR__}-A${NC}    | --ai            ${CYAN}AI skills/agents (Cursor, Claude, OpenCode)${NC}"
+        echo -e "   ${__COMMAND_COLOR__}-A${NC}    | --ai            ${CYAN}AI skills/agents (Cursor, Claude, Codex, OpenCode)${NC}"
         echo -e "   ${__COMMAND_COLOR__}-aws${NC}  | --aws           ${CYAN}AWS Functions${NC}"
         echo -e "   ${__COMMAND_COLOR__}-f${NC}    | --flux          ${CYAN}Flux Functions${NC}"
         echo -e "   ${__COMMAND_COLOR__}-g${NC}    | --go            ${CYAN}Go Tools${NC}"

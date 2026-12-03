@@ -3,6 +3,14 @@
 # Usage:
 #   source ~/.dotfiles/ai/setup.sh && setup_ai_tools
 #   sre_tools -A
+#   ai_sync            (pull dotfiles, then relink)
+
+# Definitions only: deploy.sh sources this on every shell start.
+__ai_defaults_dir__="${__dotfiles_dir__:-${HOME}/.dotfiles}/ai/defaults"
+for __ai_file__ in ai_link.sh ai_sync.sh; do
+    [[ -f "${__ai_defaults_dir__}/${__ai_file__}" ]] && source "${__ai_defaults_dir__}/${__ai_file__}"
+done
+unset __ai_file__ __ai_defaults_dir__
 
 function setup_ai_tools() {
     local ai_root="${__dotfiles_dir__:-${HOME}/.dotfiles}/ai"
@@ -11,6 +19,7 @@ function setup_ai_tools() {
     local opencode_src="${ai_root}/opencode"
     local cursor_skills="${HOME}/.cursor/skills"
     local claude_skills="${HOME}/.claude/skills"
+    local codex_skills="${HOME}/.codex/skills"
     local opencode_live="${HOME}/.config/opencode"
 
     mkdir -p "${skills_src}" "${agents_src}" "${cursor_skills}"
@@ -32,6 +41,11 @@ function setup_ai_tools() {
             mkdir -p "${claude_skills}"
             __ai_link_dir__ "${skill}" "${claude_skills}/${name}" || true
         fi
+        # Link per skill; ~/.codex/skills/.system holds Codex's built-ins and stays untouched.
+        if [[ -d "${HOME}/.codex" ]]; then
+            mkdir -p "${codex_skills}"
+            __ai_link_dir__ "${skill}" "${codex_skills}/${name}" || true
+        fi
         echo -e "   ${GREEN:-}✓${NC:-} skill linked: ${name}"
     done
 
@@ -39,6 +53,15 @@ function setup_ai_tools() {
         echo -e "   ${YELLOW:-}!${NC:-} no skills found under ${skills_src}"
         echo -e "     Add e.g. ${skills_src}/mattermost/SKILL.md then re-run."
     fi
+
+    local skill_target
+    for skill_target in "${cursor_skills}" "${claude_skills}" "${codex_skills}"; do
+        [[ -d "${skill_target}" ]] && __ai_prune_links__ "${skill_target}" "${skills_src}"
+    done
+
+    __ai_link_instructions__ "${ai_root}/instructions/master.md"
+    __ai_link_commands__ "${ai_root}/commands"
+    __ai_install_post_merge_hook__ "${ai_root%/ai}"
 
     # OpenCode: prefer symlink of whole config dir pieces when live is missing
     if [[ -d "${opencode_src}" ]]; then
@@ -59,7 +82,7 @@ function setup_ai_tools() {
     echo -e "${MAGENTA:-}AI tools setup done.${NC:-}"
     echo -e "  Skills source: ${skills_src}"
     echo -e "  Cursor path:   ${cursor_skills}"
-    echo -e "  Edit in the repo, commit, pull on other PCs, re-run ${GREEN:-}sre_tools -A${NC:-} if needed."
+    echo -e "  Edit in the repo, commit, then run ${GREEN:-}ai_sync${NC:-} on the other PCs."
 
     __SRE_TOOLS_LOADED__[ai]="true" 2>/dev/null || true
 }
@@ -69,6 +92,8 @@ function __ai_migrate_cursor_skills_into_dotfiles__() {
     local cursor_skills="${1}"
     local skills_src="${2}"
     [[ -d "${cursor_skills}" ]] || return 0
+    # The post-merge hook must not write new files into the repo it just pulled.
+    [[ -n "${AI_SKIP_MIGRATE:-}" ]] && return 0
 
     local d name
     for d in "${cursor_skills}"/*; do
@@ -131,8 +156,8 @@ function __ai_rm_path__() {
         rm -f "${path}" 2>/dev/null || rm -rf "${path}"
         return
     fi
-    # Real directory — replace with link; backup once
-    if [[ -d "${path}" ]]; then
+    # Real file or directory: replace with a link, but keep a backup
+    if [[ -d "${path}" || -f "${path}" ]]; then
         local bak="${path}.bak.$(date +%Y%m%d%H%M%S)"
         echo -e "   ${YELLOW:-}!${NC:-} replacing ${path} (backup → ${bak})"
         mv "${path}" "${bak}"
@@ -224,8 +249,11 @@ function __ai_link_file_or_dir__() {
 
 function myhelp_ai() {
     echo -e "${__HEADER_COLOR__:-}AI tools (dotfiles)${NC:-}"
-    echo -e "  ${__COMMAND_COLOR__:-}setup_ai_tools${NC:-}   Link skills/agents into Cursor, Claude, OpenCode"
+    echo -e "  ${__COMMAND_COLOR__:-}ai_sync${NC:-}          Pull dotfiles, then relink everything"
+    echo -e "  ${__COMMAND_COLOR__:-}setup_ai_tools${NC:-}   Relink only (skills, commands, persona, agents)"
     echo -e "  ${__COMMAND_COLOR__:-}sre_tools -A${NC:-}     Same via SRE tools menu"
-    echo -e "  Skills live in: ${HOME}/.dotfiles/ai/skills"
-    echo -e "  Agents live in: ${HOME}/.dotfiles/ai/agents"
+    echo -e "  Skills:       ${HOME}/.dotfiles/ai/skills       → Cursor, Claude, Codex"
+    echo -e "  Commands:     ${HOME}/.dotfiles/ai/commands     → Cursor, Claude"
+    echo -e "  Persona:      ${HOME}/.dotfiles/ai/instructions/master.md → CLAUDE.md, AGENTS.md"
+    echo -e "  Agents:       ${HOME}/.dotfiles/ai/agents       → OpenCode"
 }
