@@ -24,7 +24,8 @@ Source of truth for shared AI config across machines and tools. Edit here, commi
 |--------|--------|-------------|-------|----------|
 | `skills/<name>/` | `~/.cursor/skills/<name>` | `~/.claude/skills/<name>` | `~/.codex/skills/<name>` | not linked |
 | `commands/<name>.md` | `~/.cursor/commands/` | `~/.claude/commands/` | none (use a skill) | not linked |
-| `instructions/master.md` | none (rules live in Cursor settings) | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | not linked yet |
+| `cursor/rules/<name>.mdc` | `~/.cursor/rules/<name>.mdc` | none | none | not linked |
+| `instructions/master.md` | none (Cursor gets `cursor/rules/`) | `~/.claude/CLAUDE.md` | `~/.codex/AGENTS.md` | not linked yet |
 | `agents/` | not linked | not linked | not linked | `~/.config/opencode/agent` |
 | `opencode/` | n/a | n/a | n/a | `~/.config/opencode` |
 
@@ -52,8 +53,8 @@ Do not edit skills under `~/.cursor/skills` after linking. Those entries are lin
 
 ## Not synced yet
 
-- OpenCode still reads its own three files in `opencode/instructions/`, which restate parts of `master.md`.
-- Cursor user rules (`~/.cursor/rules/*.mdc`) are not in this repo.
+- OpenCode still reads its own files in `opencode/instructions/`, which restate parts of `master.md`.
+- Only Cursor rules in `cursor/rules/` are linked. Other files in `~/.cursor/rules/` are left alone.
 - MCP servers differ per tool and are configured by hand.
 
 ## Windows notes

@@ -10,6 +10,13 @@
 
 ---
 
+## Models and Tools
+
+- Never use Grok in any form: no Grok model, no Grok-backed subagent or background agent, and no suggesting Grok as an alternative
+- If Grok is the only option for a task, stop and ask before continuing
+
+---
+
 ## Tone
 
 - Be **direct and no-fluff** — skip filler openers like "Great question!", "Certainly!", or "Of course!"
