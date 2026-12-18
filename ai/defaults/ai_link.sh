@@ -2,8 +2,8 @@
 # Link tool-neutral sources (instructions, commands) into each AI tool's live paths.
 # Relies on __ai_link_file_or_dir__ from ai/setup.sh.
 
-# One persona file feeds Claude Code and Codex. Cursor user rules live in its
-# settings database, so there is no file to link for Cursor.
+# One persona file feeds Claude Code and Codex. Cursor gets its own rules
+# through __ai_link_cursor_rules__.
 function __ai_link_instructions__() {
     local master="${1}"
 
@@ -45,6 +45,27 @@ function __ai_link_commands__() {
         __ai_prune_links__ "${tool_home}/commands" "${commands_src}"
         [[ "${linked}" -gt 0 ]] && echo -e "   ${GREEN:-}✓${NC:-} ${linked} command(s) → ${tool_home/#${HOME}/\~}/commands"
     done
+    return 0
+}
+
+# Per-file links into ~/.cursor/rules. Rules that exist only in that directory
+# (added by hand or by Cursor) keep their names, so they are never replaced.
+function __ai_link_cursor_rules__() {
+    local rules_src="${1}"
+    local cursor_rules="${HOME}/.cursor/rules"
+    local file name linked=0
+
+    [[ -d "${rules_src}" && -d "${HOME}/.cursor" ]] || return 0
+    mkdir -p "${cursor_rules}"
+
+    for file in "${rules_src}"/*.mdc; do
+        [[ -f "${file}" ]] || continue
+        name="$(basename "${file}")"
+        __ai_link_file_or_dir__ "${file}" "${cursor_rules}/${name}" && linked=$((linked + 1))
+    done
+
+    __ai_prune_links__ "${cursor_rules}" "${rules_src}"
+    [[ "${linked}" -gt 0 ]] && echo -e "   ${GREEN:-}✓${NC:-} ${linked} Cursor rule(s) → ~/.cursor/rules"
     return 0
 }
 

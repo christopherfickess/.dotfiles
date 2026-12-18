@@ -4,6 +4,7 @@
   "instructions": [
     "instructions/style.md",
     "instructions/coding-standards.md",
-    "instructions/infra-security.md"
+    "instructions/infra-security.md",
+    "instructions/no-grok.md"
   ]
 }

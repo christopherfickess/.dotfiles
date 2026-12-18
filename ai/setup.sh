@@ -61,6 +61,7 @@ function setup_ai_tools() {
 
     __ai_link_instructions__ "${ai_root}/instructions/master.md"
     __ai_link_commands__ "${ai_root}/commands"
+    __ai_link_cursor_rules__ "${ai_root}/cursor/rules"
     __ai_install_post_merge_hook__ "${ai_root%/ai}"
 
     # OpenCode: prefer symlink of whole config dir pieces when live is missing
